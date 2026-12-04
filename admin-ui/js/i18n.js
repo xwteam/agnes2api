@@ -16,8 +16,8 @@ import { I18N } from "./i18n-dict.js";
 // 键名的单一真源，见该模块文件头。
 import { LANG_STORE as STORE, DEBUG_STORE } from "./pure/storage-keys.mjs";
 
-/** 五种语言。顺序即语言菜单的顺序。 */
-export const LANGS = ["zh-CN", "zh-TW", "en", "ja", "ko"];
+/** 六种语言。顺序即语言菜单的顺序。 */
+export const LANGS = ["zh-CN", "zh-TW", "en", "ja", "ko", "vi"];
 
 /**
  * 语言菜单里显示的**母语名**（U-14 对标 kiro）。
@@ -31,6 +31,7 @@ export const LANG_LABELS = {
   en: "English",
   ja: "日本語",
   ko: "한국어",
+  vi: "Tiếng Việt",
 };
 
 /**
@@ -44,11 +45,31 @@ function readLang() {
   try {
     const v = localStorage.getItem(STORE);
     if (v && LANGS.includes(v)) return v;
-  } catch (e) { /* 隐私模式：走默认 */ }
+  } catch (e) { /* Storage may be unavailable; browser detection still works. */ }
+  // HTML5 / BCP 47 browser preferences, in priority order. A regional tag
+  // such as vi-VN or en-US uses the translation of its base language.
+  for (const preference of navigator.languages?.length ? navigator.languages : [navigator.language]) {
+    const tag = (preference || "").toLowerCase();
+    const exact = LANGS.find((code) => code.toLowerCase() === tag);
+    if (exact) return exact;
+    const base = tag.split("-")[0];
+    if (base === "zh") {
+      const parts = tag.split("-");
+      if (parts.includes("hant")) return "zh-TW";
+      if (parts.includes("hans")) return "zh-CN";
+      return parts.some((part) => ["tw", "hk", "mo"].includes(part)) ? "zh-TW" : "zh-CN";
+    }
+    if (LANGS.includes(base)) return base;
+  }
   return FALLBACK;
 }
 
 let lang = readLang();
+// Persist the detected choice too, and keep the HTML language correct even
+// when storage is blocked or an unsupported old preference was cached.
+try { localStorage.setItem(STORE, lang); } catch (e) { /* ignore */ }
+document.documentElement.setAttribute("data-lang", lang);
+document.documentElement.lang = lang;
 
 export function currentLang() { return lang; }
 

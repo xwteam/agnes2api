@@ -47,9 +47,11 @@ const form = document.getElementById("loginForm");
 const input = document.getElementById("loginKeyInput");
 const errBox = document.getElementById("loginError");
 
-function showLoginError(message) {
-  errBox.textContent = message || "";
-  errBox.classList.toggle("show", !!message);
+let loginError = null;
+function showLoginError(key, params) {
+  loginError = key ? { key, params } : null;
+  errBox.textContent = key ? t(key, params) : "";
+  errBox.classList.toggle("show", !!key);
 }
 
 function store(op, value) {
@@ -183,7 +185,7 @@ function leave(reasonKey) {
   teardownSections();
   overlay.classList.add("active");
   input.value = "";
-  showLoginError(reasonKey ? t(reasonKey) : "");
+  showLoginError(reasonKey);
 }
 
 /* ============================================================
@@ -287,23 +289,23 @@ form.addEventListener("submit", async (e) => {
   e.preventDefault();
   const key = input.value.trim();
   showLoginError("");
-  if (!key) { showLoginError(t("login.empty")); return; }
+  if (!key) { showLoginError("login.empty"); return; }
   // 字符集判定在 `js/pure/sendable.mjs`，**与后端逐码位等价**。
   // 前端这一半必须有：后端只在启动时看得到自己的口令，看不到用户粘了什么。
-  if (!sendable(key)) { showLoginError(t("login.badShape")); return; }
+  if (!sendable(key)) { showLoginError("login.badShape"); return; }
   const submit = document.getElementById("loginSubmitBtn");
   submit.disabled = true;
   try {
     const r = await probe(key);
     if (!r.ok) {
       // 失败**绝不**写入 localStorage，也不显示「已登录」。
-      showLoginError(r.reason === "login.invalid" ? t("login.invalid") : t("login.httpError", { status: r.status }));
+      showLoginError(r.reason, { status: r.status });
       return;
     }
     store("set", key);
     enter();
   } catch (e2) {
-    showLoginError(t("login.network"));
+    showLoginError("login.network");
   } finally {
     submit.disabled = false;
   }
@@ -366,30 +368,42 @@ document.getElementById("loginThemeBtn").addEventListener("click", () => toggleT
 document.getElementById("logoutBtn").addEventListener("click", () => leave(null));
 
 /* 语言：自绘下拉 + 母语名（U-14 对标 kiro）。 */
-const langBtn = document.getElementById("langBtn");
-const langMenu = document.getElementById("langMenu");
-const langLabel = langBtn.querySelector(".lang-label");
+const langControls = [
+  ["langBtn", "langMenu"],
+  ["loginLangBtn", "loginLangMenu"],
+].map(([buttonId, menuId]) => ({
+  button: document.getElementById(buttonId),
+  menu: document.getElementById(menuId),
+}));
 
 function paintLangMenu() {
-  langMenu.textContent = "";
-  for (const code of LANGS) {
-    const b = el("button", { type: "button", class: code === currentLang() ? "active" : null }, LANG_LABELS[code]);
-    b.addEventListener("click", () => { setLang(code); closeLangMenu(); });
-    langMenu.appendChild(b);
+  for (const { button, menu } of langControls) {
+    menu.textContent = "";
+    for (const code of LANGS) {
+      const b = el("button", { type: "button", lang: code, class: code === currentLang() ? "active" : null }, LANG_LABELS[code]);
+      b.addEventListener("click", () => { setLang(code); closeLangMenu(); });
+      menu.appendChild(b);
+    }
+    button.querySelector(".lang-label").textContent = LANG_LABELS[currentLang()];
   }
-  langLabel.textContent = LANG_LABELS[currentLang()];
 }
 
 function closeLangMenu() {
-  langMenu.classList.remove("open");
-  langBtn.setAttribute("aria-expanded", "false");
+  for (const { button, menu } of langControls) {
+    menu.classList.remove("open");
+    button.setAttribute("aria-expanded", "false");
+  }
 }
 
-langBtn.addEventListener("click", (ev) => {
-  ev.stopPropagation();
-  const open = langMenu.classList.toggle("open");
-  langBtn.setAttribute("aria-expanded", open ? "true" : "false");
-});
+for (const { button, menu } of langControls) {
+  button.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    const open = !menu.classList.contains("open");
+    closeLangMenu();
+    if (open) menu.classList.add("open");
+    button.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+}
 document.addEventListener("click", closeLangMenu);
 document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") closeLangMenu(); });
 paintLangMenu();
@@ -418,6 +432,7 @@ for (const btn of document.querySelectorAll(".nav-item")) {
 document.addEventListener("langchange", () => {
   apply(document);
   paintLangMenu();
+  if (loginError) showLoginError(loginError.key, loginError.params);
   if (currentSection && currentSection.onShow) currentSection.onShow();
 });
 
@@ -443,5 +458,5 @@ if (saved && !sessionExpired(Number(store("getAt")), Date.now())) {
     .catch(() => { /* 断网 / 接口 500：**不清口令**，闸照旧开着，用户重试即可 */ });
 } else if (saved) {
   store("del");
-  showLoginError(t("common.sessionExpired"));
+  showLoginError("common.sessionExpired");
 }

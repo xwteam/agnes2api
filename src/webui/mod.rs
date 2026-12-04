@@ -1458,7 +1458,7 @@ mod tests {
     // C 组 · i18n
     // ════════════════════════════════════════════════════════════════════
 
-    const LANGS: [&str; 5] = ["zh-CN", "zh-TW", "en", "ja", "ko"];
+    const LANGS: [&str; 6] = ["zh-CN", "zh-TW", "en", "ja", "ko", "vi"];
 
     /// 词条表的**命名空间登记表**。
     ///
@@ -1672,9 +1672,9 @@ mod tests {
         assert!(row.contains_key("zh-CN"), "{k} 下面没有 zh-CN，形状不对");
     }
 
-    /// i18n-2 每个 key **恰好**五种语言，且都非空。
+    /// i18n-2 每个 key **恰好**六种语言，且都非空。
     #[test]
-    fn every_key_has_all_five_languages() {
+    fn every_key_has_all_supported_languages() {
         for (k, row) in dictionary() {
             let got: BTreeSet<&str> = row.keys().map(|s| s.as_str()).collect();
             let want: BTreeSet<&str> = LANGS.into_iter().collect();
@@ -1685,7 +1685,7 @@ mod tests {
         }
     }
 
-    /// i18n-3 🔴 同一个 key 的 `{占位符}` 集合在五种语言之间必须一致。
+    /// i18n-3 🔴 同一个 key 的 `{占位符}` 集合在六种语言之间必须一致。
     ///
     /// 不一致的后果是**只有某一种语言的用户**看到一个裸的 `{status}`，
     /// 而中文环境下的开发者永远看不见。
@@ -1768,7 +1768,7 @@ mod tests {
         }
     }
 
-    /// i18n-7 🔴 未翻译泄漏：`en` / `ja` / `ko` 三种语言不许与 `zh-CN` 逐字相同。
+    /// i18n-7 🔴 未翻译泄漏：`en` / `ja` / `ko` / `vi` 四种语言不许与 `zh-CN` 逐字相同。
     ///
     /// ⚠️ **`zh-TW` 不在这一判里**：它与 `zh-CN` 之间确实存在大量合法的逐字相同
     /// （`API 管理`、`取消`…），把它算进来只会逼人去造无意义的差异。
@@ -1786,7 +1786,7 @@ mod tests {
             if UNTRANSLATED_ALLOWLIST.contains(&k.as_str()) {
                 continue;
             }
-            for lang in ["en", "ja", "ko"] {
+            for lang in ["en", "ja", "ko", "vi"] {
                 assert_ne!(
                     row[lang], row["zh-CN"],
                     "🔴 {k} 的 {lang} 与 zh-CN 逐字相同 —— 这是一条没翻译却看起来\

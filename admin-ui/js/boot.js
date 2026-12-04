@@ -17,9 +17,12 @@
     if (theme === "dark") document.documentElement.setAttribute("data-theme", "dark");
     // light 时**移除属性**而不是设成 "light"：CSS 里 :root 是亮色全量 token，
     // [data-theme="dark"] 整体覆盖，多一个 light 值只会多一条永远匹配不上的规则。
-    var lang = localStorage.getItem("agnes2api_lang") || "zh-CN";
-    document.documentElement.setAttribute("data-lang", lang);
-    document.documentElement.lang = lang;
+    // Browser language detection and validation run in i18n.js.
+    var lang = localStorage.getItem("agnes2api_lang");
+    if (lang) {
+      document.documentElement.setAttribute("data-lang", lang);
+      document.documentElement.lang = lang;
+    }
   } catch (e) {
     // localStorage 被禁用（隐私模式 / 三方 cookie 拦截）时什么都不做，走默认外观。
     // 这里**不能抛**：它是同步脚本，抛出去会让后面的样式表和模块脚本一起停摆。
