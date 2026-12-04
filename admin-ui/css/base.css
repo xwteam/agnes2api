@@ -908,6 +908,12 @@ textarea.form-control { min-height: 120px; resize: vertical; }
   padding: 1rem;
 }
 .login-overlay.active { display: flex; }
+.login-actions {
+  position: absolute;
+  top: calc(1rem + env(safe-area-inset-top, 0px));
+  right: calc(1rem + env(safe-area-inset-right, 0px));
+  z-index: 1;
+}
 .login-card {
   width: 100%; max-width: 400px;
   background: var(--bg-primary);

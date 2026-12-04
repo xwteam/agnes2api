@@ -158,6 +158,20 @@
      反过来写（初始隐藏、验不过再显示）会让每一次冷启动都先闪一眼后台壳层
      —— 那是 fail open 的方向：还没验过就先把界面给出去了。 -->
 <div id="loginOverlay" class="login-overlay active">
+  <div class="login-actions">
+    <div class="lang-wrap">
+      <button id="loginLangBtn" class="icon-btn" type="button"
+              data-i18n-title="header.language" aria-haspopup="true" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="2" y1="12" x2="22" y2="12"></line>
+          <path d="M 12 2 a 15.3 15.3 0 0 1 4 10 a 15.3 15.3 0 0 1 -4 10 a 15.3 15.3 0 0 1 -4 -10 a 15.3 15.3 0 0 1 4 -10 z"></path>
+        </svg>
+        <span class="lang-label">简体中文</span>
+      </button>
+      <div id="loginLangMenu" class="lang-menu"></div>
+    </div>
+  </div>
   <form class="login-card" id="loginForm">
     <div class="login-brand">
       <span class="brand-mark">
@@ -166,10 +180,7 @@
       <span>agnes2api</span>
       <!-- 🔴 **主题切换在登录之前就得有**（U-5，kiro 的登录卡上没有这颗）：
            `js/boot.js` 已经按 localStorage 把 data-theme 落到 <html> 上了，深色用户
-           看到的登录闸本来就是深色的，而顶栏那颗要**登录之后**才够得着。
-           ⚠️ **这里刻意没有语言下拉**：语言在模块加载时就定好了，闸上每一句文案
-           都已按那个语言渲染 ⇒ 语言在闸上是**可用**的；再放一个下拉只是同一份状态的
-           第二个入口。 -->
+           看到的登录闸本来就是深色的，而顶栏那颗要**登录之后**才够得着。 -->
       <button id="loginThemeBtn" class="icon-btn" type="button" data-i18n-title="header.theme"></button>
     </div>
     <div class="login-title" data-i18n="login.title">请输入管理口令</div>
